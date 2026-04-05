@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>SubTrack • Subscription Manager</title>
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="data:application/manifest+json,{}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --bg: #ffffff;
+            --surface: #f8fafc;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --transition: all 0.2s ease;
+        }
+
+        [data-theme="dark"] {
+            --primary: #818cf8;
+            --primary-light: #a5b4fc;
+            --primary-dark: #6366f1;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 80px;
+            line-height: 1.4;
+        }
+
+        /* Header */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            backdrop-filter: blur(20px);
+        }
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .theme-toggle {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--text-light);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 30px;
+            transition: var(--transition);
+        }
+        .theme-toggle:active {
+            background: var(--surface);
+        }
+
+        /* Bottom Navigation – Modern Tab Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 12px 12px;
+            z-index: 20;
+        }
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 0.7rem;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 40px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .nav-btn i {
+            font-size: 1.3rem;
+            transition: transform 0.1s;
+        }
+        .nav-btn.active {
+            color: var(--primary);
+            background: var(--bg);
+            box-shadow: var(--shadow-sm);
+        }
+        .nav-btn:active i {
+            transform: scale(0.92);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 20px;
+        }
+        .slide {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .slide.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        /* Dashboard Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px 8px;
+            text-align: center;
+            transition: var(--transition);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Category Breakdown */
+        .category-breakdown {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+        .category-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        .category-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .category-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 10px;
+        }
+        .category-amount {
+            font-weight: 600;
+        }
+
+        /* Subscription Cards */
+        .sub-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .sub-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+        }
+        .sub-card:active {
+            transform: scale(0.99);
+        }
+        .sub-content {
+            flex: 1;
+            cursor: pointer;
+            padding-right: 8px;
+        }
+        .sub-name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+        }
+        .sub-name {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .sub-amount {
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .sub-meta {
+            display: flex;
+            gap: 12px;
+            font-size: 0.7rem;
+            color: var(--text-light);
+        }
+        .due-badge {
+            color: var(--danger);
+        }
+        .due-soon {
+            color: var(--warning);
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 1.2rem;
+            padding: 8px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .delete-btn:active {
+            background: var(--surface);
+            transform: scale(0.9);
+        }
+
+        /* Forms */
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            color: var(--text-light);
+        }
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-secondary {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            margin-top: 12px;
+        }
+
+        /* Analytics Charts */
+        .analytics-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .chart-container {
+            height: 200px;
+            position: relative;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-light);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Utility */
+        .text-center { text-align: center; }
+        .mb-2 { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div class="logo">SubTrack</div>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+</header>
+
+<main class="main-content">
+    <!-- Dashboard -->
+    <div id="dashboard" class="slide active">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalMonthly">$0</div>
+                <div class="stat-label">Monthly</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalActive">0</div>
+                <div class="stat-label">Active</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="dueSoonCount">0</div>
+                <div class="stat-label">Due soon</div>
+            </div>
+        </div>
+
+        <div class="category-breakdown">
+            <div class="section-title">Spending by category</div>
+            <div id="categoryList" class="category-list"></div>
+        </div>
+
+        <div class="section-title">Recent subscriptions</div>
+        <div id="recentSubs" class="sub-list"></div>
+    </div>
+
+    <!-- All Subscriptions -->
+    <div id="subscriptions" class="slide">
+        <div class="section-title">All subscriptions</div>
+        <div id="allSubs" class="sub-list"></div>
+    </div>
+
+    <!-- Analytics -->
+    <div id="analytics" class="slide">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="avgMonthlyStat">$0</div>
+                <div class="stat-label">Avg monthly</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="yearlyTotalStat">$0</div>
+                <div class="stat-label">Yearly total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="savingsStat">$0</div>
+                <div class="stat-label">Potential savings</div>
+            </div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="section-title">Category breakdown</div>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="section-title">Yearly overview</div>
+            <div class="chart-container">
+                <canvas id="yearlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Edit -->
+    <div id="add" class="slide">
+        <h2 class="section-title" id="formTitle">Add subscription</h2>
+        <p class="text-center mb-2" id="formSubtitle" style="color: var(--text-light); font-size: 0.8rem;">Track a new service</p>
+        <div class="form-card">
+            <form id="subForm">
+                <div class="form-group">
+                    <label>Service name</label>
+                    <input type="text" id="name" placeholder="e.g., Netflix, Spotify..." required>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="category">
+                        <option value="Streaming">🎬 Streaming</option>
+                        <option value="Music">🎵 Music</option>
+                        <option value="Software">💻 Software</option>
+                        <option value="Gaming">🎮 Gaming</option>
+                        <option value="BNPL">💰 BNPL</option>
+                        <option value="Other">📦 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Monthly cost ($)</label>
+                    <input type="number" id="amount" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Billing cycle</label>
+                    <select id="billingCycle">
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Next payment date</label>
+                    <input type="date" id="nextPayment" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submitBtn">Add subscription</button>
+                <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display: none;">Cancel</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard"><i class="fas fa-chart-line"></i><span>Home</span></button>
+    <button class="nav-btn" data-tab="subscriptions"><i class="fas fa-list-ul"></i><span>Subs</span></button>
+    <button class="nav-btn" data-tab="analytics"><i class="fas fa-chart-pie"></i><span>Stats</span></button>
+    <button class="nav-btn" data-tab="add"><i class="fas fa-plus-circle"></i><span>Add</span></button>
+</nav>
+
+<script>
+    // ---------- DATA ----------
+    let subscriptions = [];
+    let editingId = null;
+    let categoryChart, yearlyChart;
+
+    // ---------- LOCAL STORAGE ----------
+    function loadData() {
+        const stored = localStorage.getItem('subtrack_data');
+        if (stored) {
+            subscriptions = JSON.parse(stored);
+        } else {
+            subscriptions = []; // start empty
+        }
+        renderAll();
+    }
+
+    function saveData() {
+        localStorage.setItem('subtrack_data', JSON.stringify(subscriptions));
+    }
+
+    // ---------- HELPERS ----------
+    function getMonthlyAmount(sub) {
+        return sub.billingCycle === 'yearly' ? sub.amount / 12 : sub.amount;
+    }
+
+    function getTotalMonthly() {
+        return subscriptions.reduce((sum, sub) => sum + getMonthlyAmount(sub), 0);
+    }
+
+    function getDueStatus(dateStr) {
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const due = new Date(dateStr);
+        due.setHours(0,0,0,0);
+        const diffDays = Math.ceil((due - today) / (1000*60*60*24));
+        if (diffDays < 0) return { text: `${Math.abs(diffDays)} days overdue`, class: 'due-badge' };
+        if (diffDays === 0) return { text: 'Due today', class: 'due-soon' };
+        if (diffDays <= 7) return { text: `Due in ${diffDays} days`, class: 'due-soon' };
+        return { text: `Due in ${diffDays} days`, class: '' };
+    }
+
+    function getCategoryTotals() {
+        const totals = {};
+        subscriptions.forEach(sub => {
+            const cat = sub.category;
+            totals[cat] = (totals[cat] || 0) + getMonthlyAmount(sub);
+        });
+        return totals;
+    }
+
+    // ---------- DELETE ----------
+    function deleteSubscription(id, event) {
+        event.stopPropagation();
+        if (confirm('Delete this subscription?')) {
+            subscriptions = subscriptions.filter(s => s.id !== id);
+            saveData();
+            renderAll();
+            if (document.getElementById('analytics').classList.contains('active')) renderAnalytics();
+        }
+    }
+
+    // ---------- RENDER DASHBOARD ----------
+    function renderDashboard() {
+        const totalMonthly = getTotalMonthly();
+        document.getElementById('totalMonthly').innerHTML = `$${totalMonthly.toFixed(2)}`;
+        document.getElementById('totalActive').innerHTML = subscriptions.length;
+
+        const today = new Date();
+        const nextWeek = new Date(today.getTime() + 7*24*60*60*1000);
+        const dueSoonCount = subscriptions.filter(sub => {
+            const due = new Date(sub.nextPayment);
+            return due >= today && due <= nextWeek;
+        }).length;
+        document.getElementById('dueSoonCount').innerHTML = dueSoonCount;
+
+        // Category list
+        const catTotals = getCategoryTotals();
+        const catContainer = document.getElementById('categoryList');
+        catContainer.innerHTML = '';
+        const colors = ['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#94a3b8'];
+        let idx = 0;
+        for (const [cat, total] of Object.entries(catTotals)) {
+            const div = document.createElement('div');
+            div.className = 'category-item';
+            div.innerHTML = `
+                <div class="category-name">
+                    <span class="category-dot" style="background: ${colors[idx % colors.length]}"></span>
+                    <span>${cat}</span>
+                </div>
+                <div class="category-amount">$${total.toFixed(2)}</div>
+            `;
+            catContainer.appendChild(div);
+            idx++;
+        }
+        if (catContainer.children.length === 0) {
+            catContainer.innerHTML = '<div class="empty-state"><i class="fas fa-chart-simple"></i><p>No data yet</p></div>';
+        }
+
+        // Recent subscriptions
+        const recentContainer = document.getElementById('recentSubs');
+        recentContainer.innerHTML = '';
+        const recent = [...subscriptions].slice(0, 3);
+        if (recent.length === 0) {
+            recentContainer.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>Add your first subscription</p></div>';
+        } else {
+            recent.forEach(sub => {
+                const due = getDueStatus(sub.nextPayment);
+                const card = document.createElement('div');
+                card.className = 'sub-card';
+                card.innerHTML = `
+                    <div class="sub-content" onclick="startEdit('${sub.id}')">
+                        <div class="sub-name-row">
+                            <span class="sub-name">${escapeHtml(sub.name)}</span>
+                            <span class="sub-amount">$${sub.amount.toFixed(2)}</span>
+                        </div>
+                        <div class="sub-meta">
+                            <span>${sub.category}</span>
+                            <span>${sub.billingCycle}</span>
+                            <span class="${due.class}">${due.text}</span>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteSubscription('${sub.id}', event)"><i class="fas fa-trash-alt"></i></button>
+                `;
+                recentContainer.appendChild(card);
+            });
+        }
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // ---------- RENDER SUBSCRIPTIONS ----------
+    function renderSubscriptions() {
+        const container = document.getElementById('allSubs');
+        if (subscriptions.length === 0) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><p>No subscriptions yet.<br>Tap + to add.</p></div>';
+            return;
+        }
+        container.innerHTML = '';
+        subscriptions.forEach(sub => {
+            const due = getDueStatus(sub.nextPayment);
+            const card = document.createElement('div');
+            card.className = 'sub-card';
+            card.innerHTML = `
+                <div class="sub-content" onclick="startEdit('${sub.id}')">
+                    <div class="sub-name-row">
+                        <span class="sub-name">${escapeHtml(sub.name)}</span>
+                        <span class="sub-amount">$${sub.amount.toFixed(2)}</span>
+                    </div>
+                    <div class="sub-meta">
+                        <span>${sub.category}</span>
+                        <span>${sub.billingCycle}</span>
+                        <span class="${due.class}">${due.text}</span>
+                    </div>
+                </div>
+                <button class="delete-btn" onclick="deleteSubscription('${sub.id}', event)"><i class="fas fa-trash-alt"></i></button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // ---------- ANALYTICS ----------
+    function renderAnalytics() {
+        const totalMonthly = getTotalMonthly();
+        document.getElementById('avgMonthlyStat').innerHTML = `$${totalMonthly.toFixed(2)}`;
+        document.getElementById('yearlyTotalStat').innerHTML = `$${(totalMonthly * 12).toFixed(2)}`;
+        document.getElementById('savingsStat').innerHTML = `$${(totalMonthly * 0.15).toFixed(2)}`;
+
+        const catTotals = getCategoryTotals();
+        const labels = Object.keys(catTotals);
+        const data = Object.values(catTotals);
+        if (categoryChart) categoryChart.destroy();
+        const ctxCat = document.getElementById('categoryChart').getContext('2d');
+        categoryChart = new Chart(ctxCat, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: ['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#94a3b8'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }
+            }
+        });
+
+        // Yearly mock (based on current totalMonthly)
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthlyValues = [];
+        for (let i = 0; i < 12; i++) {
+            monthlyValues.push(totalMonthly * (0.8 + Math.random() * 0.6));
+        }
+        if (yearlyChart) yearlyChart.destroy();
+        const ctxYear = document.getElementById('yearlyChart').getContext('2d');
+        yearlyChart = new Chart(ctxYear, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: 'Monthly spend',
+                    data: monthlyValues,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99,102,241,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // ---------- FORM HANDLING ----------
+    function startEdit(id) {
+        const sub = subscriptions.find(s => s.id === id);
+        if (!sub) return;
+        editingId = id;
+        document.getElementById('formTitle').innerText = 'Edit subscription';
+        document.getElementById('formSubtitle').innerText = 'Update your service';
+        document.getElementById('submitBtn').innerText = 'Update subscription';
+        document.getElementById('cancelEditBtn').style.display = 'block';
+        
+        document.getElementById('name').value = sub.name;
+        document.getElementById('category').value = sub.category;
+        document.getElementById('amount').value = sub.amount;
+        document.getElementById('billingCycle').value = sub.billingCycle;
+        document.getElementById('nextPayment').value = sub.nextPayment;
+        
+        switchTab('add');
+    }
+
+    function resetForm() {
+        document.getElementById('subForm').reset();
+        editingId = null;
+        document.getElementById('formTitle').innerText = 'Add subscription';
+        document.getElementById('formSubtitle').innerText = 'Track a new service';
+        document.getElementById('submitBtn').innerText = 'Add subscription';
+        document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function handleSubmit(e) {
+        e.preventDefault();
+        const name = document.getElementById('name').value.trim();
+        const category = document.getElementById('category').value;
+        const amount = parseFloat(document.getElementById('amount').value);
+        const billingCycle = document.getElementById('billingCycle').value;
+        const nextPayment = document.getElementById('nextPayment').value;
+        
+        if (!name || isNaN(amount) || amount <= 0 || !nextPayment) {
+            alert('Please fill all fields correctly');
+            return;
+        }
+        
+        if (editingId) {
+            const index = subscriptions.findIndex(s => s.id === editingId);
+            if (index !== -1) {
+                subscriptions[index] = { ...subscriptions[index], name, category, amount, billingCycle, nextPayment };
+            }
+            editingId = null;
+        } else {
+            const newId = Date.now().toString();
+            subscriptions.push({ id: newId, name, category, amount, billingCycle, nextPayment });
+        }
+        saveData();
+        renderAll();
+        resetForm();
+        switchTab('subscriptions');
+    }
+
+    function cancelEdit() {
+        resetForm();
+        switchTab('subscriptions');
+    }
+
+    // ---------- TAB NAVIGATION ----------
+    function switchTab(tabId) {
+        document.querySelectorAll('.slide').forEach(slide => slide.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-tab') === tabId) btn.classList.add('active');
+        });
+        
+        if (tabId === 'analytics') renderAnalytics();
+    }
+
+    function renderAll() {
+        renderDashboard();
+        renderSubscriptions();
+        if (document.getElementById('analytics').classList.contains('active')) renderAnalytics();
+    }
+
+    // ---------- THEME ----------
+    function initTheme() {
+        const saved = localStorage.getItem('theme');
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (systemDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.querySelector('#themeToggle i').className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    }
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const newTheme = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        document.querySelector('#themeToggle i').className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        if (categoryChart) categoryChart.destroy();
+        if (yearlyChart) yearlyChart.destroy();
+        if (document.getElementById('analytics').classList.contains('active')) renderAnalytics();
+    }
+
+    // ---------- SETUP ----------
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            switchTab(tab);
+        });
+    });
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('subForm').addEventListener('submit', handleSubmit);
+    document.getElementById('cancelEditBtn').addEventListener('click', cancelEdit);
+
+    // Set minimum date for next payment
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('nextPayment').min = todayStr;
+
+    initTheme();
+    loadData();
+    switchTab('dashboard');
+</script>
+</body>
+</html>
